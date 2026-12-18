@@ -73,3 +73,7 @@ export const taskQuerySchema = z.object({
   assigneeId: z.string().min(1).optional(),
   q: z.string().trim().max(100).optional(),
 });
+
+export const updateRoleSchema = z.object({
+  role: z.enum(["ADMIN", "MEMBER"]),
+});
