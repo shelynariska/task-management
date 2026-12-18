@@ -16,7 +16,7 @@ export const addMemberSchema = z.object({
 });
 
 // ───── Task ─────
-function startOfToday() {
+export function startOfToday() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d;
@@ -49,4 +49,27 @@ export function isValidTransition(from: TaskStatus, to: TaskStatus) {
 
 export const changeStatusSchema = z.object({
   status: z.enum(TASK_STATUSES),
+});
+
+// Update task: semua field opsional, minimal satu harus ada.
+// Aturan "tidak boleh sebelum hari ini" untuk dueDate dicek di route,
+// hanya jika tanggalnya memang diubah.
+export const updateTaskSchema = z
+  .object({
+    title: z.string().trim().min(3, "Judul minimal 3 karakter").max(150),
+    description: z.string().trim().min(1, "Deskripsi wajib diisi").max(2000),
+    assigneeId: z.string().min(1, "Assignee wajib dipilih"),
+    dueDate: z.coerce.date(),
+    priority: z.enum(PRIORITIES),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "Minimal satu field harus diisi",
+  });
+
+// Query string untuk search dan filter: ?status=TODO&assigneeId=...&q=kata
+export const taskQuerySchema = z.object({
+  status: z.enum(TASK_STATUSES).optional(),
+  assigneeId: z.string().min(1).optional(),
+  q: z.string().trim().max(100).optional(),
 });

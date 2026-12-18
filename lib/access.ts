@@ -80,3 +80,29 @@ export function handleError(e: unknown) {
   console.error(e);
   return Response.json({ error: "Terjadi kesalahan server" }, { status: 500 });
 }
+
+// Ambil task + pastikan user boleh mengaksesnya (anggota / owner / admin).
+// Bukan anggota -> 404, supaya keberadaan task tidak bocor.
+export async function getTaskWithAccess(taskId: string, user: SessionUser) {
+  const task = await prisma.task.findUnique({ where: { id: taskId } });
+  if (!task) throw new HttpError(404, "Task tidak ditemukan");
+  try {
+    await getProjectAccess(task.projectId, user);
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 404) {
+      throw new HttpError(404, "Task tidak ditemukan");
+    }
+    throw e;
+  }
+  return task;
+}
+
+// Assignee wajib anggota dari project tersebut
+export async function assertAssigneeIsMember(projectId: string, assigneeId: string) {
+  const member = await prisma.projectMember.findUnique({
+    where: { projectId_userId: { projectId, userId: assigneeId } },
+  });
+  if (!member) {
+    throw new HttpError(422, "Assignee harus anggota dari project ini");
+  }
+}
