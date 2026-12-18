@@ -5,6 +5,7 @@ import {
   requireProjectManager,
   handleError,
 } from "@/lib/access";
+import { deleteStoredFiles } from "@/lib/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -46,7 +47,12 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     const { id } = await params;
     await requireProjectManager(id, user);
 
-    await prisma.project.delete({ where: { id } }); // task, member, attachment ikut terhapus (Cascade)
+    const files = await prisma.attachment.findMany({
+      where: { task: { projectId: id } },
+      select: { storedName: true },
+    });
+    await prisma.project.delete({ where: { id } });
+    await deleteStoredFiles(files.map((f) => f.storedName));
 
     return Response.json({ message: "Project dihapus" });
   } catch (e) {

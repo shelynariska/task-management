@@ -7,6 +7,7 @@ import {
   handleError,
 } from "@/lib/access";
 import { updateTaskSchema, startOfToday } from "@/lib/validators";
+import { deleteStoredFiles } from "@/lib/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -101,7 +102,12 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     const { id } = await params;
     await getTaskWithAccess(id, user);
 
+    const files = await prisma.attachment.findMany({
+      where: { taskId: id },
+      select: { storedName: true },
+    });
     await prisma.task.delete({ where: { id } });
+    await deleteStoredFiles(files.map((f) => f.storedName));
 
     return Response.json({ message: "Task dihapus" });
   } catch (e) {
