@@ -13,7 +13,7 @@ export default function LogoutButton() {
   }
 
   return (
-    <button onClick={handleLogout} className="rounded border px-3 py-1">
+    <button onClick={handleLogout} className="rounded border px-3 py-1 text-sm hover:bg-gray-50">
       Logout
     </button>
   );

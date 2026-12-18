@@ -1,20 +1,16 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import LogoutButton from "./logout-button";
+import Navbar from "@/components/navbar";
+import { requirePageUser } from "@/lib/page-auth";
+import ProjectList from "./project-list";
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
-
-  const role = (session.user as { role?: string }).role;
+  const user = await requirePageUser();
 
   return (
-    <main className="space-y-3 p-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <p>Halo, {session.user.name} ({session.user.email})</p>
-      <p>Role: {role}</p>
-      <LogoutButton />
-    </main>
+    <>
+      <Navbar user={user} />
+      <main className="mx-auto max-w-5xl space-y-6 p-4">
+        <ProjectList userId={user.id} isAdmin={user.role === "ADMIN"} />
+      </main>
+    </>
   );
 }
